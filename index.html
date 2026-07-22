@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d0d0d">
+<title>OBD Scan Pro — Escáner de diagnóstico</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --surface-2: #222220;
+    --ink: #ffffff; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --border: rgba(255,255,255,0.10);
+    --accent: #3987e5;
+    --good: #0ca30c; --warning: #fab219; --serious: #ec835a; --critical: #d03b3b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--page); color: var(--ink-2);
+    font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex; flex-direction: column;
+  }
+  header {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding: 10px 16px; background: var(--surface); border-bottom: 1px solid var(--border);
+  }
+  .brand { font-size: 17px; font-weight: 700; color: var(--ink); letter-spacing: .3px; }
+  .brand small { color: var(--muted); font-weight: 500; margin-left: 6px; }
+  .pill { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--border); }
+  .pill-off  { color: var(--muted); }
+  .pill-on   { color: var(--good); border-color: rgba(12,163,12,.4); }
+  .pill-demo { color: var(--warning); border-color: rgba(250,178,25,.4); }
+  #adapter-info { font-size: 12px; color: var(--muted); }
+  .spacer { flex: 1; }
+  button {
+    background: var(--surface-2); color: var(--ink); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 14px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.danger { border-color: rgba(208,59,59,.5); color: var(--critical); }
+  nav { display: flex; gap: 2px; padding: 0 12px; background: var(--surface); border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tab-btn {
+    background: none; border: none; border-bottom: 2px solid transparent; border-radius: 0;
+    color: var(--muted); padding: 10px 14px; white-space: nowrap; font-weight: 500;
+  }
+  .tab-btn.active { color: var(--ink); border-bottom-color: var(--accent); }
+  main { flex: 1; overflow-y: auto; padding: 16px; }
+  .tab-panel { display: none; max-width: 1100px; margin: 0 auto; }
+  .tab-panel.active { display: block; }
+  h2 { color: var(--ink); font-size: 15px; font-weight: 600; margin: 18px 0 8px; }
+  h2:first-child { margin-top: 0; }
+  .hint { color: var(--muted); font-size: 12.5px; margin: 6px 0 10px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+
+  /* Panel de gauges */
+  #gauge-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .gauge-cell { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; height: 190px; padding: 6px; }
+  .gauge-cell canvas { width: 100%; height: 100%; display: block; }
+
+  /* DTC */
+  .dtc-item {
+    display: flex; gap: 12px; align-items: baseline; padding: 10px 12px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px;
+  }
+  .dtc-code { font-family: ui-monospace, Consolas, monospace; font-weight: 700; color: var(--serious); font-size: 15px; white-space: nowrap; }
+  .dtc-desc { color: var(--ink-2); }
+  .dtc-empty { color: var(--good); padding: 8px 2px; font-size: 13px; }
+  .mil { padding: 10px 12px; border-radius: 10px; margin-bottom: 12px; font-size: 13.5px; }
+  .mil-on  { background: rgba(208,59,59,.12); border: 1px solid rgba(208,59,59,.45); color: var(--ink); }
+  .mil-off { background: rgba(12,163,12,.10); border: 1px solid rgba(12,163,12,.35); color: var(--ink-2); }
+
+  /* Datos en vivo */
+  .live-layout { display: grid; grid-template-columns: 240px 1fr; gap: 14px; }
+  @media (max-width: 800px) { .live-layout { grid-template-columns: 1fr; } }
+  #pid-select {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px; max-height: 420px; overflow-y: auto; font-size: 12.5px;
+  }
+  .pid-check { display: block; padding: 3px 2px; cursor: pointer; color: var(--ink-2); }
+  .pid-check input { accent-color: var(--accent); margin-right: 4px; }
+  .chart-wrap { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  #live-chart { width: 100%; height: 380px; display: block; }
+  #chart-legend { display: flex; gap: 14px; flex-wrap: wrap; padding: 4px 6px 8px; font-size: 12px; color: var(--ink-2); }
+  .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+  #chart-tooltip {
+    display: none; position: absolute; pointer-events: none; z-index: 5;
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 12px; max-width: 280px; box-shadow: 0 4px 16px rgba(0,0,0,.5);
+  }
+  .tt-time { color: var(--muted); margin-bottom: 4px; }
+  .tt-row { display: flex; align-items: center; gap: 6px; color: var(--ink-2); }
+  .tt-row b { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .tt-chip { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+
+  /* Tablas */
+  .data-table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .data-table td, .data-table th { padding: 7px 12px; border-bottom: 1px solid var(--grid); text-align: left; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  td.num { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+  td.unit { color: var(--muted); width: 60px; }
+  .mono { font-family: ui-monospace, Consolas, monospace; }
+  .mon-ok { color: var(--good); } .mon-inc { color: var(--warning); } .mon-na { color: var(--muted); }
+
+  /* Terminal */
+  #term-log {
+    background: #101010; border: 1px solid var(--border); border-radius: 10px;
+    height: 380px; overflow-y: auto; padding: 10px 12px;
+    font-family: ui-monospace, Consolas, monospace; font-size: 12.5px;
+  }
+  .term-tx { color: var(--accent); } .term-rx { color: var(--ink-2); } .term-info { color: var(--muted); }
+  .term-row { display: flex; gap: 8px; margin-top: 10px; }
+  #term-input { flex: 1; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; color: var(--ink); font-family: ui-monospace, Consolas, monospace; }
+
+  footer {
+    padding: 7px 16px; background: var(--surface); border-top: 1px solid var(--border);
+    font-size: 12.5px; color: var(--muted);
+  }
+</style>
+</head>
+<body>
+  <header>
+    <span class="brand">OBD Scan Pro<small>diagnóstico profesional</small></span>
+    <span id="conn-pill" class="pill pill-off">○ SIN CONEXIÓN</span>
+    <span id="adapter-info"></span>
+    <span class="spacer"></span>
+    <button id="btn-connect" class="primary">🔗 Conectar adaptador</button>
+    <button id="btn-demo">▶ Modo demo</button>
+    <button id="btn-disconnect" class="danger" style="display:none">Desconectar</button>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-tab="panel">Panel</button>
+    <button class="tab-btn" data-tab="dtc">Códigos de error</button>
+    <button class="tab-btn" data-tab="live">Datos en vivo</button>
+    <button class="tab-btn" data-tab="freeze">Freeze frame</button>
+    <button class="tab-btn" data-tab="mon">Monitores</button>
+    <button class="tab-btn" data-tab="veh">Vehículo</button>
+    <button class="tab-btn" data-tab="term">Terminal</button>
+  </nav>
+
+  <main>
+    <section id="tab-panel" class="tab-panel active">
+      <div id="gauge-grid"></div>
+    </section>
+
+    <section id="tab-dtc" class="tab-panel">
+      <div class="toolbar">
+        <button id="btn-read-dtc" class="primary needs-conn" disabled>🔍 Leer códigos</button>
+        <button id="btn-clear-dtc" class="danger needs-conn" disabled>🗑 Borrar códigos</button>
+      </div>
+      <div id="mil-status"></div>
+      <h2>Códigos almacenados (falla confirmada)</h2>
+      <div id="dtc-stored"><div class="hint">Pulsa «Leer códigos».</div></div>
+      <h2>Códigos pendientes (falla intermitente, aún sin confirmar)</h2>
+      <div id="dtc-pending"></div>
+      <h2>Códigos permanentes (solo se borran solos tras verificar la reparación)</h2>
+      <div id="dtc-permanent"></div>
+    </section>
+
+    <section id="tab-live" class="tab-panel">
+      <div class="live-layout">
+        <div>
+          <h2>Señales (máx. 8)</h2>
+          <div id="pid-select"><div class="hint">Conéctate para ver los sensores de tu carro.</div></div>
+        </div>
+        <div>
+          <div class="chart-wrap">
+            <div id="chart-legend"></div>
+            <canvas id="live-chart"></canvas>
+            <div id="chart-tooltip"></div>
+          </div>
+          <p class="hint">Cada señal se dibuja normalizada a su propio rango (0–100 %); el valor real aparece a la derecha de cada línea y en el tooltip al pasar el mouse.</p>
+          <h2>Todos los sensores</h2>
+          <table id="live-table" class="data-table">
+            <thead><tr><th>PID</th><th>Sensor</th><th style="text-align:right">Valor</th><th>Unidad</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-freeze" class="tab-panel">
+      <div class="toolbar"><button id="btn-read-ff" class="primary needs-conn" disabled>📸 Leer freeze frame</button></div>
+      <p class="hint">El freeze frame es la "foto" de todos los sensores en el instante exacto en que el carro registró una falla.</p>
+      <div id="ff-content"></div>
+    </section>
+
+    <section id="tab-mon" class="tab-panel">
+      <div class="toolbar"><button id="btn-refresh-mon" class="primary needs-conn" disabled>↻ Actualizar monitores</button></div>
+      <div id="mon-content"><p class="hint">Los monitores son las autopruebas de emisiones del vehículo (catalizador, EVAP, sensores O2…).</p></div>
+    </section>
+
+    <section id="tab-veh" class="tab-panel">
+      <div class="toolbar"><button id="btn-read-veh" class="primary needs-conn" disabled>🚗 Leer información</button></div>
+      <div id="veh-content"><p class="hint">VIN, calibración de la ECU, protocolo y voltaje de batería.</p></div>
+    </section>
+
+    <section id="tab-term" class="tab-panel">
+      <p class="hint">Terminal directa al adaptador ELM327 — para usuarios avanzados. Ejemplos: <span class="mono">ATRV</span> (voltaje), <span class="mono">010C</span> (RPM), <span class="mono">ATDP</span> (protocolo).</p>
+      <div id="term-log"></div>
+      <div class="term-row">
+        <input id="term-input" class="needs-conn" placeholder="Comando AT u OBD…" disabled>
+        <button id="term-send" class="primary needs-conn" disabled>Enviar</button>
+      </div>
+    </section>
+  </main>
+
+  <footer><span id="status-text">Cargando…</span></footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/obd.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
