@@ -8,7 +8,7 @@ const $$ = (sel) => [...document.querySelectorAll(sel)];
 
 const App = {
   elm: null, transport: null, demo: false,
-  polling: false, pollTimer: null, rotIdx: 0,
+  polling: false, pollTimer: null, rotIdx: 0, busy: false,
   gauges: [], chart: null, chartPids: [...DEFAULT_CHART_PIDS],
   liveValues: new Map(), // pid -> valor actual (para la tabla)
   termLog: [],
@@ -117,6 +117,8 @@ function startPolling() {
   App.polling = true;
   (async function loop() {
     while (App.polling && App.transport?.connected) {
+      // Pausa mientras otra operación usa cabeceras CAN propias (escaneo de módulos)
+      if (App.busy) { await new Promise(r => setTimeout(r, 250)); continue; }
       const pids = activePollPids();
       for (const pid of pids) {
         if (!App.polling) return;
@@ -277,6 +279,47 @@ async function readFreeze() {
   btn.disabled = false;
 }
 
+// ---------------------------------------------------------------- Módulos (Hyundai/Kia)
+async function scanModules() {
+  if (!App.elm) return;
+  const btn = $('#btn-scan-mod'); btn.disabled = true;
+  App.busy = true;
+  const box = $('#mod-content');
+  box.innerHTML = '';
+  setStatus('Escaneando módulos del vehículo…');
+  try {
+    // deja terminar los comandos de sondeo ya encolados
+    await new Promise(r => setTimeout(r, 600));
+    let found = 0, totalDtcs = 0;
+    for (const mod of HYUNDAI_MODULES) {
+      const row = document.createElement('div');
+      row.className = 'dtc-item';
+      row.innerHTML = `<span class="dtc-code" style="color:var(--ink)">${mod.name}</span><span class="dtc-desc mon-na">consultando…</span>`;
+      box.appendChild(row);
+      setStatus(`Consultando ${mod.name}…`);
+      const r = await App.elm.readModuleDtcs(mod);
+      const addr = `0x${mod.req.toString(16).toUpperCase()}`;
+      if (!r.present) {
+        row.innerHTML = `<span class="dtc-code" style="color:var(--muted)">${mod.name}</span><span class="dtc-desc mon-na">— No responde (${addr}) · no instalado o dirección distinta</span>`;
+        continue;
+      }
+      found++;
+      totalDtcs += r.dtcs.length;
+      const head = `<span class="dtc-code" style="color:var(--ink)">${mod.name}</span>`;
+      if (!r.dtcs.length) {
+        row.innerHTML = `${head}<span class="dtc-desc"><span class="mon-ok">✔ Sin códigos de falla</span> · ${r.proto} · ${addr}</span>`;
+      } else {
+        row.innerHTML = `${head}<span class="dtc-desc">${r.dtcs.map(d =>
+          `<div><b style="color:var(--serious)">${d.code}</b> — ${d.desc}</div>`).join('')}
+          <div class="mon-na" style="font-size:12px">${r.proto} · ${addr}</div></span>`;
+      }
+    }
+    setStatus(`Escaneo completo: ${found} módulos respondieron, ${totalDtcs} código(s) de falla en total.`);
+  } catch (err) { setStatus('Error en el escaneo: ' + err.message); }
+  App.busy = false;
+  btn.disabled = false;
+}
+
 // ---------------------------------------------------------------- Monitores
 async function refreshStatusTab() {
   if (!App.elm) return;
@@ -357,6 +400,7 @@ window.addEventListener('load', () => {
   $('#btn-clear-dtc').addEventListener('click', clearDtcs);
   $('#btn-read-ff').addEventListener('click', readFreeze);
   $('#btn-refresh-mon').addEventListener('click', refreshStatusTab);
+  $('#btn-scan-mod').addEventListener('click', scanModules);
   $('#btn-read-veh').addEventListener('click', readVehicle);
   $('#term-send').addEventListener('click', termSend);
   $('#term-input').addEventListener('keydown', e => { if (e.key === 'Enter') termSend(); });

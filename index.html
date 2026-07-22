@@ -137,6 +137,7 @@
     <button class="tab-btn" data-tab="dtc">Códigos de error</button>
     <button class="tab-btn" data-tab="live">Datos en vivo</button>
     <button class="tab-btn" data-tab="freeze">Freeze frame</button>
+    <button class="tab-btn" data-tab="mod">Módulos</button>
     <button class="tab-btn" data-tab="mon">Monitores</button>
     <button class="tab-btn" data-tab="veh">Vehículo</button>
     <button class="tab-btn" data-tab="term">Terminal</button>
@@ -187,6 +188,15 @@
       <div class="toolbar"><button id="btn-read-ff" class="primary needs-conn" disabled>📸 Leer freeze frame</button></div>
       <p class="hint">El freeze frame es la "foto" de todos los sensores en el instante exacto en que el carro registró una falla.</p>
       <div id="ff-content"></div>
+    </section>
+
+    <section id="tab-mod" class="tab-panel">
+      <div class="toolbar"><button id="btn-scan-mod" class="primary needs-conn" disabled>🧩 Escanear módulos</button></div>
+      <p class="hint">Escaneo de módulos estilo Hyundai GDS (Genesis y demás Hyundai/Kia por CAN):
+      consulta cada computadora del carro — ABS/ESP, airbag, transmisión, dirección, tablero, clima, TPMS —
+      y lee sus códigos de falla. <b>Solo lectura:</b> no envía comandos que modifiquen nada.
+      En marcas que no sean Hyundai/Kia los módulos pueden no responder (usan otras direcciones).</p>
+      <div id="mod-content"></div>
     </section>
 
     <section id="tab-mon" class="tab-panel">

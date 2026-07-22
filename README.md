@@ -11,6 +11,7 @@ la tienda. Funciona en cualquier vehículo con OBD-II (1996 en adelante).
 - **Códigos de error (DTC)** — almacenados, pendientes y permanentes, con descripción en español (base de datos de +180 códigos y decodificador genérico para el resto). Borrado de códigos con confirmación.
 - **Datos en vivo** — gráficas en tiempo real de hasta 8 sensores a la vez + tabla con todos los sensores que soporta tu carro.
 - **Freeze frame** — la "foto" del motor en el instante en que se registró la falla.
+- **Módulos (Hyundai/Kia)** — escaneo estilo GDS de las computadoras del carro: ABS/ESP, airbag (SRS), transmisión, dirección (MDPS), tablero, clima y TPMS, con lectura de códigos por UDS o KWP2000 según responda cada módulo. Solo lectura. Afinado para el Hyundai Genesis BH 2012 3.8L; funciona en la mayoría de Hyundai/Kia por CAN (2008+).
 - **Monitores de emisiones** — estado de las autopruebas (catalizador, EVAP, O2…), útil para verificación vehicular.
 - **Vehículo** — VIN con decodificación (año/región), calibración de la ECU, protocolo, voltaje de batería.
 - **Terminal** — comandos AT/OBD directos al adaptador, para usuarios avanzados.

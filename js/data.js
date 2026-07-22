@@ -287,8 +287,52 @@ function dtcGenericDesc(code) {
 }
 
 function dtcDescribe(code) {
-  return DTC_DB[code] || dtcGenericDesc(code);
+  return DTC_DB[code] || HYUNDAI_DTC_DB[code] || dtcGenericDesc(code);
 }
+
+// --- Diagnóstico específico Hyundai/Kia (Genesis BH 2012 3.8L) ---------------
+// Direcciones CAN de módulos usadas por Hyundai/Kia (11 bits, 500 kbps).
+// Documentadas por la comunidad (GDS/Torque/openpilot). Solo LECTURA.
+const HYUNDAI_MODULES = [
+  { id: 'ENG',  name: 'Motor (ECM)',                req: 0x7E0, resp: 0x7E8 },
+  { id: 'TCU',  name: 'Transmisión automática (TCM)', req: 0x7E1, resp: 0x7E9 },
+  { id: 'ABS',  name: 'Frenos ABS / ESP',           req: 0x7D1, resp: 0x7D9 },
+  { id: 'SRS',  name: 'Airbag (SRS)',               req: 0x7D2, resp: 0x7DA },
+  { id: 'EPS',  name: 'Dirección asistida (MDPS)',  req: 0x7D4, resp: 0x7DC },
+  { id: 'CLU',  name: 'Tablero de instrumentos',    req: 0x7C6, resp: 0x7CE },
+  { id: 'AC',   name: 'Clima (A/C)',                req: 0x7B3, resp: 0x7BB },
+  { id: 'TPMS', name: 'Presión de llantas (TPMS)',  req: 0x7A0, resp: 0x7A8 },
+];
+
+// Códigos específicos Hyundai/Kia más comunes (los que no cubre el estándar SAE)
+const HYUNDAI_DTC_DB = {
+  P1326: 'Hyundai: sensor de detonación — señal anormal / vibración del motor detectada',
+  P1505: 'Hyundai: actuador de ralentí — circuito abierto (banco de apertura)',
+  P1506: 'Hyundai: actuador de ralentí — corto a tierra (apertura)',
+  P1507: 'Hyundai: actuador de ralentí — circuito abierto (cierre)',
+  P1508: 'Hyundai: actuador de ralentí — corto a tierra (cierre)',
+  P1690: 'Hyundai: inmovilizador SMARTRA — sin respuesta / mal funcionamiento',
+  P1691: 'Hyundai: inmovilizador — error de antena',
+  P1692: 'Hyundai: inmovilizador — error de lámpara indicadora',
+  P1693: 'Hyundai: inmovilizador — error de transponder (chip de la llave)',
+  P1694: 'Hyundai: inmovilizador — error de mensaje de la ECU',
+  P1695: 'Hyundai: inmovilizador — error de memoria EEPROM',
+  C1101: 'Hyundai: voltaje de batería fuera de rango (módulo ABS/ESP)',
+  C1102: 'Hyundai: voltaje de alimentación anormal',
+  C1200: 'Hyundai: sensor de velocidad rueda delantera izquierda — circuito abierto/corto',
+  C1201: 'Hyundai: sensor de velocidad rueda delantera izquierda — señal anormal',
+  C1202: 'Hyundai: sensor de velocidad rueda delantera derecha — circuito abierto/corto',
+  C1203: 'Hyundai: sensor de velocidad rueda delantera derecha — señal anormal',
+  C1204: 'Hyundai: sensor de velocidad rueda trasera izquierda — circuito abierto/corto',
+  C1205: 'Hyundai: sensor de velocidad rueda trasera izquierda — señal anormal',
+  C1206: 'Hyundai: sensor de velocidad rueda trasera derecha — circuito abierto/corto',
+  C1207: 'Hyundai: sensor de velocidad rueda trasera derecha — señal anormal',
+  C1611: 'Hyundai: sin comunicación CAN con la ECU del motor (tiempo agotado)',
+  C1612: 'Hyundai: sin comunicación CAN con el módulo de transmisión',
+  C1616: 'Hyundai: bus CAN fuera de servicio (bus off)',
+  B1101: 'Hyundai: voltaje de batería demasiado alto (módulo airbag)',
+  B1102: 'Hyundai: voltaje de batería demasiado bajo (módulo airbag)',
+};
 
 // --- Decodificación básica de VIN --------------------------------------------
 const VIN_WMI_REGION = { 1: 'EE. UU.', 4: 'EE. UU.', 5: 'EE. UU.', 2: 'Canadá', 3: 'México', J: 'Japón', K: 'Corea del Sur', L: 'China', S: 'Reino Unido', V: 'Francia/España', W: 'Alemania', Y: 'Suecia/Finlandia', Z: 'Italia', 9: 'Brasil' };

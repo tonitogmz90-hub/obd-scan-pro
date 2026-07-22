@@ -85,7 +85,7 @@ class BleTransport {
 // Simula un ELM327 + motor de 4 cilindros con ciclo ralentí/aceleración,
 // 3 códigos de error y freeze frame, para probar toda la app sin el carro.
 class DemoTransport {
-  constructor() { this.onData = null; this.onDisconnect = null; this.name = 'DEMO ELM327 v1.5'; this._connected = false; this.t0 = performance.now(); this.dtcCleared = false; }
+  constructor() { this.onData = null; this.onDisconnect = null; this.name = 'DEMO ELM327 v1.5'; this._connected = false; this.t0 = performance.now(); this.dtcCleared = false; this.header = '7DF'; }
   async connect() { this._connected = true; }
   disconnect() { this._connected = false; if (this.onDisconnect) this.onDisconnect(); }
   get connected() { return this._connected; }
@@ -121,11 +121,29 @@ class DemoTransport {
     const reply = (s) => { if (this.onData) this.onData(s + '\r\r>'); };
 
     if (cmd.startsWith('AT')) {
-      if (cmd === 'ATZ') return reply('ELM327 v1.5 (DEMO)');
+      if (cmd === 'ATZ') { this.header = '7DF'; return reply('ELM327 v1.5 (DEMO)'); }
       if (cmd === 'ATRV') return reply(this._engine().volts.toFixed(1) + 'V');
       if (cmd === 'ATDP') return reply('ISO 15765-4 (CAN 11/500)');
       if (cmd === 'ATDPN') return reply('A6');
+      if (cmd.startsWith('ATSH')) { this.header = cmd.slice(4); return reply('OK'); }
       return reply('OK');
+    }
+
+    // Módulos Hyundai simulados (según cabecera activa)
+    if (this.header !== '7DF') {
+      const mod = {
+        '7E0': { uds: this.dtcCleared ? '5902AF' : '5902AF030100280171002804200028' }, // ECM: mismos 3 DTC
+        '7E1': { uds: '5902AF' },                    // TCM: sin códigos
+        '7D1': { uds: '5902AF52000928' },            // ABS: C1200 activo
+        '7D2': { uds: null, kwp: '5800' },           // SRS: KWP2000, sin códigos
+        '7D4': { uds: '5902AF' },                    // MDPS: sin códigos
+        '7C6': { uds: '5902AF' },                    // Tablero: sin códigos
+      }[this.header];
+      if (!mod) return reply('NO DATA');             // A/C y TPMS: no responden
+      if (cmd === '1902AF') return reply(mod.uds ? mod.uds : '7F1911');
+      if (cmd === '1802FF00' || cmd === '1800FF00') return reply(mod.kwp || '7F1811');
+      if (cmd === '2101' && this.header === '7E1') return reply('017\r0: 61 01 00 5A 0C 4B 21\r1: 03 E8 00 64 12 34 56 78\r2: 9A BC DE F0 11 22 33 44');
+      return reply('NO DATA');
     }
     const e = this._engine();
     const h = (v, n = 2) => Math.round(Math.max(0, v)).toString(16).toUpperCase().padStart(n, '0');
@@ -403,5 +421,89 @@ class Elm327 {
 
   async readVoltage() {
     try { const raw = await this.cmd('ATRV', 4000); return Elm327.clean(raw).pop() || ''; } catch { return ''; }
+  }
+
+  // --- Diagnóstico por módulo (Hyundai/Kia, solo lectura) --------------------
+  // Apunta el ELM327 a un módulo concreto fijando cabecera CAN de petición,
+  // filtro de respuesta y control de flujo ISO-TP.
+  async _enterModule(m) {
+    const hex3 = (v) => v.toString(16).toUpperCase().padStart(3, '0');
+    await this.cmd('ATSH' + hex3(m.req));
+    await this.cmd('ATCRA' + hex3(m.resp));
+    await this.cmd('ATFCSH' + hex3(m.req));
+    await this.cmd('ATFCSD300000');
+    await this.cmd('ATFCSM1');
+  }
+  async _exitModule() {
+    try { await this.cmd('ATFCSM0'); } catch {}
+    try { await this.cmd('ATAR'); } catch {}
+    try { await this.cmd('ATSH7DF'); } catch {}
+  }
+
+  // Decodifica DTCs UDS (grupos de 4: 2 bytes código + byte de tipo de fallo + estado)
+  static decodeUdsDtcs(data) {
+    const out = [];
+    for (let i = 0; i + 3 < data.length; i += 4) {
+      const code = Elm327.decodeDtcBytes([data[i], data[i + 1]])[0];
+      if (!code) continue;
+      const ft = data[i + 2];
+      out.push({ code, ft, status: data[i + 3] });
+    }
+    return out;
+  }
+
+  // Lee los DTC de un módulo. Intenta UDS (19 02) y si el módulo es KWP2000
+  // sobre CAN (típico en Hyundai 2008-2013) usa el servicio 18.
+  // Devuelve { present, proto, dtcs } — present=true si el módulo respondió algo.
+  async readModuleDtcs(mod) {
+    const result = { present: false, proto: '', dtcs: [] };
+    try {
+      await this._enterModule(mod);
+      // Intento 1: UDS 19 02 (reportDTCByStatusMask, máscara AF)
+      let raw = await this.cmd('1902AF', 5000).catch(() => '');
+      let hex = raw.replace(/[\s\r\n>]/g, '').toUpperCase();
+      if (/^[0-9A-F:]*59/.test(hex) || hex.includes('5902')) {
+        const bytes = Elm327.parseHex(raw, '5902');
+        result.present = true; result.proto = 'UDS';
+        if (bytes && bytes.length > 3) {
+          for (const d of Elm327.decodeUdsDtcs(bytes.slice(3)))
+            result.dtcs.push({ code: d.code, desc: dtcDescribe(d.code), status: d.status });
+        }
+        return result;
+      }
+      if (hex.includes('7F19')) { result.present = true; } // respondió negativo: existe, pero no habla UDS
+      // Intento 2: KWP2000 18 02 FF 00 (readDTCByStatus)
+      for (const req of ['1802FF00', '1800FF00']) {
+        raw = await this.cmd(req, 5000).catch(() => '');
+        hex = raw.replace(/[\s\r\n>]/g, '').toUpperCase();
+        if (/NO DATA|CAN ERROR|TIMEOUT/i.test(raw) && !hex.includes('58') && !hex.includes('7F')) continue;
+        if (hex.includes('7F18')) { result.present = true; continue; }
+        const bytes = Elm327.parseHex(raw, '58');
+        if (bytes && bytes.length >= 2) {
+          result.present = true; result.proto = 'KWP2000';
+          const data = bytes.slice(2); // 58 + nº de códigos
+          for (let i = 0; i + 1 < data.length; i += 3) {
+            const code = Elm327.decodeDtcBytes([data[i], data[i + 1]])[0];
+            if (code) result.dtcs.push({ code, desc: dtcDescribe(code), status: data[i + 2] ?? 0 });
+          }
+          return result;
+        }
+      }
+      return result;
+    } finally {
+      await this._exitModule();
+    }
+  }
+
+  // Lectura cruda de un bloque de datos del módulo (KWP 21 xx / UDS 22 xxxx),
+  // para exploración avanzada. Devuelve el hex crudo.
+  async readModuleRaw(mod, request) {
+    try {
+      await this._enterModule(mod);
+      const raw = await this.cmd(request, 6000);
+      return Elm327.clean(raw).join(' ');
+    } finally {
+      await this._exitModule();
+    }
   }
 }
