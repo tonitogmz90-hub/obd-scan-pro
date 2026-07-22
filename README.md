@@ -15,7 +15,6 @@ la tienda. Funciona en cualquier vehículo con OBD-II (1996 en adelante).
 - **Monitores de emisiones** — estado de las autopruebas (catalizador, EVAP, O2…), útil para verificación vehicular.
 - **Vehículo** — VIN con decodificación (año/región), calibración de la ECU, protocolo, voltaje de batería.
 - **Terminal** — comandos AT/OBD directos al adaptador, para usuarios avanzados.
-- **Modo demo** — motor simulado con códigos de error de ejemplo para probar la app sin el carro.
 
 ## Cómo usarla en la PC (Windows)
 

@@ -7,7 +7,7 @@ const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => [...document.querySelectorAll(sel)];
 
 const App = {
-  elm: null, transport: null, demo: false,
+  elm: null, transport: null,
   polling: false, pollTimer: null, rotIdx: 0, busy: false,
   gauges: [], chart: null, chartPids: [...DEFAULT_CHART_PIDS],
   liveValues: new Map(), // pid -> valor actual (para la tabla)
@@ -51,20 +51,18 @@ function setVehicleProfile(key) {
 // ---------------------------------------------------------------- Conexión
 function setConnectedUI(connected) {
   $('#btn-connect').style.display = connected ? 'none' : '';
-  $('#btn-demo').style.display = connected ? 'none' : '';
   $('#btn-disconnect').style.display = connected ? '' : 'none';
   const pill = $('#conn-pill');
-  pill.className = 'pill ' + (connected ? (App.demo ? 'pill-demo' : 'pill-on') : 'pill-off');
-  pill.textContent = connected ? (App.demo ? '● DEMO' : '● CONECTADO') : '○ SIN CONEXIÓN';
+  pill.className = 'pill ' + (connected ? 'pill-on' : 'pill-off');
+  pill.textContent = connected ? '● CONECTADO' : '○ SIN CONEXIÓN';
   $('#adapter-info').textContent = connected ? `${App.transport.name} · ${App.elm.protocol || '—'} · ${App.elm.voltage || ''}` : '';
   $$('.needs-conn').forEach(b => b.disabled = !connected);
   const ha = $('#home-adapter');
   if (ha) ha.textContent = connected
-    ? `Adaptador: ${App.transport.name} · ${App.elm.protocol || 'protocolo pendiente'}${App.demo ? ' (DEMO)' : ''}`
+    ? `Adaptador: ${App.transport.name} · ${App.elm.protocol || 'protocolo pendiente'}`
     : 'Adaptador: sin conexión';
-  const hb = $('#btn-connect-home'), hd = $('#btn-demo-home');
+  const hb = $('#btn-connect-home');
   if (hb) hb.textContent = connected ? '✖ Desconectar' : '🔗 Conectar adaptador';
-  if (hd) hd.style.display = connected ? 'none' : '';
 }
 
 // Diagnóstico previo: explica con claridad por qué no se puede conectar,
@@ -81,16 +79,13 @@ async function preflightBluetooth() {
   return null;
 }
 
-async function connect(demo) {
+async function connect() {
   try {
-    if (!demo) {
-      const problem = await preflightBluetooth();
-      if (problem) { setStatus('No se puede conectar todavía.'); alert('⚠ ' + problem); return; }
-    }
-    App.demo = demo;
-    App.transport = demo ? new DemoTransport() : new BleTransport();
+    const problem = await preflightBluetooth();
+    if (problem) { setStatus('No se puede conectar todavía.'); alert('⚠ ' + problem); return; }
+    App.transport = new BleTransport();
     App.transport.onDisconnect = () => { stopPolling(); setConnectedUI(false); setStatus('Adaptador desconectado.'); };
-    setStatus(demo ? 'Iniciando modo demo…' : 'Selecciona tu adaptador OBD en la ventana de Bluetooth (suele llamarse "OBDII", "IOS-Vlink" o "vLinker")…');
+    setStatus('Selecciona tu adaptador OBD en la ventana de Bluetooth (suele llamarse "OBDII", "IOS-Vlink" o "vLinker")…');
     await App.transport.connect();
     App.elm = new Elm327(App.transport, logTerm);
     setStatus('Conectado al adaptador. Inicializando…');
@@ -108,7 +103,7 @@ async function connect(demo) {
       setStatus('Conexión cancelada — no se eligió ningún dispositivo.');
     } else {
       setStatus('Error: ' + msg);
-      alert('⚠ No se pudo conectar:\n\n' + msg + (demo ? '' : '\n\nRevisa que el adaptador esté enchufado al carro y con el switch encendido, y que ninguna otra app (YMOBD) esté conectada a él en ese momento.'));
+      alert('⚠ No se pudo conectar:\n\n' + msg + '\n\nRevisa que el adaptador esté enchufado al carro y con el switch encendido, y que ninguna otra app (YMOBD) esté conectada a él en ese momento.');
     }
   }
 }
@@ -223,7 +218,7 @@ function gotoTab(name) {
 
 // Detección completa con un clic: corre todos los escaneos en secuencia
 async function runFullScan() {
-  if (!App.elm) { alert('Conéctate primero al adaptador (o entra en modo demo).'); return; }
+  if (!App.elm) { alert('Conéctate primero al adaptador OBD.'); return; }
   setStatus('Detección completa: leyendo códigos…');
   await readAllDtcs();
   setStatus('Detección completa: freeze frame…');
@@ -500,11 +495,9 @@ window.addEventListener('load', () => {
     else gotoTab(c.dataset.goto);
   }));
   $('#btn-connect-home').addEventListener('click', () => {
-    if (App.transport?.connected) disconnect(); else connect(false);
+    if (App.transport?.connected) disconnect(); else connect();
   });
-  $('#btn-demo-home').addEventListener('click', () => connect(true));
-  $('#btn-connect').addEventListener('click', () => connect(false));
-  $('#btn-demo').addEventListener('click', () => connect(true));
+  $('#btn-connect').addEventListener('click', () => connect());
   $('#btn-disconnect').addEventListener('click', disconnect);
   $('#btn-read-dtc').addEventListener('click', readAllDtcs);
   $('#btn-clear-dtc').addEventListener('click', clearDtcs);
@@ -516,6 +509,6 @@ window.addEventListener('load', () => {
   $('#term-input').addEventListener('keydown', e => { if (e.key === 'Enter') termSend(); });
   setConnectedUI(false);
   App.gauges.forEach(x => x.g.draw());
-  if (!navigator.bluetooth) setStatus('Aviso: este navegador no tiene Web Bluetooth (usa Chrome o Edge). El modo demo sí funciona.');
-  else setStatus('Listo. Conecta tu adaptador OBD o prueba el modo demo.');
+  if (!navigator.bluetooth) setStatus('Aviso: este navegador no tiene Web Bluetooth — en PC usa Chrome/Edge, en iPhone usa Bluefy.');
+  else setStatus('Listo. Conecta tu adaptador OBD.');
 });

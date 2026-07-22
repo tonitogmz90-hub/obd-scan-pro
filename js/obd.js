@@ -1,6 +1,5 @@
 // ============================================================
-// OBD Scan Pro — Transporte BLE (Web Bluetooth), protocolo
-// ELM327 y transporte de demostración (motor simulado).
+// OBD Scan Pro — Transporte BLE (Web Bluetooth) y protocolo ELM327.
 // ============================================================
 'use strict';
 
@@ -79,121 +78,6 @@ class BleTransport {
 
   disconnect() { try { if (this.device?.gatt?.connected) this.device.gatt.disconnect(); } catch {} }
   get connected() { return !!this.device?.gatt?.connected; }
-}
-
-// ---------------------------------------------------------------- Demo
-// Simula un ELM327 + motor de 4 cilindros con ciclo ralentí/aceleración,
-// 3 códigos de error y freeze frame, para probar toda la app sin el carro.
-class DemoTransport {
-  constructor() { this.onData = null; this.onDisconnect = null; this.name = 'DEMO ELM327 v1.5'; this._connected = false; this.t0 = performance.now(); this.dtcCleared = false; this.header = '7DF'; }
-  async connect() { this._connected = true; }
-  disconnect() { this._connected = false; if (this.onDisconnect) this.onDisconnect(); }
-  get connected() { return this._connected; }
-
-  _engine() {
-    const t = (performance.now() - this.t0) / 1000;
-    const cycle = (Math.sin(t / 6) + 1) / 2;               // 0..1 lento
-    const blip = Math.max(0, Math.sin(t * 1.3)) * 0.25;    // aceleritas
-    const load = Math.min(1, cycle * 0.7 + blip);
-    return {
-      rpm: 800 + load * 3400 + Math.sin(t * 5) * 40,
-      speed: load * 92,
-      coolant: Math.min(92, 20 + t * 1.4) + load * 3,
-      engLoad: 18 + load * 60,
-      throttle: 12 + load * 55,
-      iat: 31 + load * 6,
-      maf: 3 + load * 42,
-      map: 30 + load * 65,
-      volts: 14.1 - load * 0.3,
-      timing: 12 + load * 18,
-      stft: Math.sin(t * 2.1) * 4,
-      ltft: 3.9,
-      o2: 0.45 + Math.sin(t * 3.7) * 0.35,
-      fuel: 62 - t * 0.01,
-      baro: 101, cat: 380 + load * 240, oil: Math.min(105, 18 + t * 1.2),
-      dist: 1240, runtime: Math.floor(t),
-    };
-  }
-
-  async send(text) {
-    const cmd = text.trim().toUpperCase().replace(/\s+/g, '');
-    await new Promise(r => setTimeout(r, 45 + Math.random() * 40));
-    const reply = (s) => { if (this.onData) this.onData(s + '\r\r>'); };
-
-    if (cmd.startsWith('AT')) {
-      if (cmd === 'ATZ') { this.header = '7DF'; return reply('ELM327 v1.5 (DEMO)'); }
-      if (cmd === 'ATRV') return reply(this._engine().volts.toFixed(1) + 'V');
-      if (cmd === 'ATDP') return reply('ISO 15765-4 (CAN 11/500)');
-      if (cmd === 'ATDPN') return reply('A6');
-      if (cmd.startsWith('ATSH')) { this.header = cmd.slice(4); return reply('OK'); }
-      return reply('OK');
-    }
-
-    // Módulos Hyundai simulados (según cabecera activa)
-    if (this.header !== '7DF') {
-      const mod = {
-        '7E0': { uds: this.dtcCleared ? '5902AF' : '5902AF030100280171002804200028' }, // ECM: mismos 3 DTC
-        '7E1': { uds: '5902AF' },                    // TCM: sin códigos
-        '7D1': { uds: '5902AF52000928' },            // ABS: C1200 activo
-        '7D2': { uds: null, kwp: '5800' },           // SRS: KWP2000, sin códigos
-        '7D4': { uds: '5902AF' },                    // MDPS: sin códigos
-        '7C6': { uds: '5902AF' },                    // Tablero: sin códigos
-        // Módulos Toyota simulados
-        '7B0': { uds: '5902AF5201002C' },            // ABS/VSC: C1201 activo
-        '780': { uds: null, kwp: '5800' },           // SRS Toyota: KWP, sin códigos
-        '7A1': { uds: '5902AF' },                    // EPS: sin códigos
-        '7C0': { uds: '5902AF' },                    // Tablero Toyota: sin códigos
-        '7C4': { uds: '5902AF' },                    // A/C Toyota: sin códigos
-      }[this.header];
-      if (!mod) return reply('NO DATA');             // A/C y TPMS: no responden
-      if (cmd === '1902AF') return reply(mod.uds ? mod.uds : '7F1911');
-      if (cmd === '1802FF00' || cmd === '1800FF00') return reply(mod.kwp || '7F1811');
-      if (cmd === '2101' && this.header === '7E1') return reply('017\r0: 61 01 00 5A 0C 4B 21\r1: 03 E8 00 64 12 34 56 78\r2: 9A BC DE F0 11 22 33 44');
-      return reply('NO DATA');
-    }
-    const e = this._engine();
-    const h = (v, n = 2) => Math.round(Math.max(0, v)).toString(16).toUpperCase().padStart(n, '0');
-    const w = (v) => h(v, 4);
-    const pid1 = {
-      '00': 'BE3FA813', '20': '90057B11', '40': 'FED08400',
-      '01': this.dtcCleared ? '0007E500' : '8307E500', // MIL ON + 3 DTC / apagado
-      '04': h(e.engLoad * 255 / 100), '05': h(e.coolant + 40),
-      '06': h(e.stft * 128 / 100 + 128), '07': h(e.ltft * 128 / 100 + 128),
-      '0B': h(e.map), '0C': w(e.rpm * 4), '0D': h(e.speed), '0E': h((e.timing + 64) * 2),
-      '0F': h(e.iat + 40), '10': w(e.maf * 100), '11': h(e.throttle * 255 / 100),
-      '14': h(e.o2 * 200) + h(e.stft * 128 / 100 + 128), '15': h((0.7 + Math.sin(performance.now() / 900) * 0.05) * 200) + 'FF',
-      '1F': w(e.runtime), '21': this.dtcCleared ? '0000' : w(87),
-      '2E': h(e.engLoad * 255 / 200), '2F': h(e.fuel * 255 / 100),
-      '30': h(12), '31': w(e.dist), '33': h(e.baro),
-      '3C': w((e.cat + 40) * 10), '42': w(e.volts * 1000),
-      '43': w(e.engLoad * 255 / 100), '44': w(0.99 * 32768 / 32768 * 32768),
-      '45': h(e.throttle * 255 / 100), '46': h(27 + 40), '49': h(e.throttle * 255 / 100),
-      '4C': h(e.throttle * 255 / 100), '4D': this.dtcCleared ? '0000' : w(112), '4E': w(340),
-      '5C': h(e.oil + 40), '5E': w((1 + e.engLoad / 8) * 20),
-      '61': h(e.engLoad + 125), '62': h(e.engLoad * 0.9 + 125), '63': w(320),
-    };
-    if (cmd.startsWith('01')) {
-      const pid = cmd.slice(2, 4);
-      if (pid1[pid] !== undefined) return reply('41' + pid + pid1[pid].match(/../g).join(''));
-      return reply('NO DATA');
-    }
-    if (cmd.startsWith('02')) { // freeze frame
-      if (this.dtcCleared) return reply('NO DATA');
-      const pid = cmd.slice(2, 4);
-      const ff = { '02': '0301', '04': '52', '05': '5F', '06': '86', '07': '84', '0B': '63', '0C': w(3150 * 4), '0D': '4B', '0E': '9C', '0F': '43', '10': w(28.4 * 100), '11': '58', '2F': '9E', '33': '65', '42': w(13950) };
-      if (ff[pid]) return reply('42' + pid + '00' + ff[pid]);
-      return reply('NO DATA');
-    }
-    if (cmd === '03') return reply(this.dtcCleared ? '43 00' : '43 03 03 01 01 71 04 20');
-    if (cmd === '07') return reply(this.dtcCleared ? '47 00' : '47 01 01 30');
-    if (cmd === '0A') return reply(this.dtcCleared ? '4A 00' : '4A 01 03 01');
-    if (cmd === '04') { this.dtcCleared = true; return reply('44'); }
-    if (cmd === '0900') return reply('49 00 55 40 00 00');
-    if (cmd === '0902') return reply('014\r0: 49 02 01 33 46 41\r1: 44 50 34 46 4A 32 42\r2: 4D 31 31 34 35 36 37');
-    if (cmd === '0904') return reply('49 04 01 44 45 4D 4F 2D 43 41 4C 2D 31 32 33 34 00 00 00 00');
-    if (cmd === '090A') return reply('49 0A 01 45 43 4D 00 2D 4D 6F 74 6F 72 43 74 72 6C 00 00 00 00 00 00');
-    return reply('NO DATA');
-  }
 }
 
 // ---------------------------------------------------------------- ELM327
