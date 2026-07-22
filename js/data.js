@@ -230,6 +230,14 @@ const DTC_DB = {
   P0520: 'Sensor presión de aceite — circuito',
   P0562: 'Voltaje del sistema bajo (batería/alternador)',
   P0563: 'Voltaje del sistema alto',
+  P2101: 'Actuador del acelerador electrónico — rango/rendimiento',
+  P2103: 'Motor del acelerador electrónico — corriente alta',
+  P2111: 'Acelerador electrónico — atascado abierto',
+  P2112: 'Acelerador electrónico — atascado cerrado',
+  P2118: 'Motor del acelerador — corriente fuera de rango',
+  P2119: 'Cuerpo de aceleración — rango/rendimiento',
+  P2195: 'Sensor O2 (B1S1) — señal atascada en mezcla pobre',
+  P2196: 'Sensor O2 (B1S1) — señal atascada en mezcla rica',
   P0600: 'Enlace de comunicación serial — mal funcionamiento',
   P0601: 'Módulo de control (ECU) — error de memoria interna (checksum)',
   P0602: 'Módulo de control (ECU) — error de programación',
@@ -286,8 +294,14 @@ function dtcGenericDesc(code) {
   return `${sys} (${origin})${area}. Consulta el manual del fabricante para el detalle exacto.`;
 }
 
+// La base específica de marca activa se elige con el perfil de vehículo
+// (setVehicleProfile en app.js). Los códigos B/C/U chocan entre marcas
+// (p. ej. C1201 significa cosas distintas en Hyundai y Toyota).
+let BRAND_DTC_DB = {};
+let BRAND_MODULES = [];
+
 function dtcDescribe(code) {
-  return DTC_DB[code] || HYUNDAI_DTC_DB[code] || dtcGenericDesc(code);
+  return DTC_DB[code] || BRAND_DTC_DB[code] || dtcGenericDesc(code);
 }
 
 // --- Diagnóstico específico Hyundai/Kia (Genesis BH 2012 3.8L) ---------------
@@ -332,6 +346,59 @@ const HYUNDAI_DTC_DB = {
   C1616: 'Hyundai: bus CAN fuera de servicio (bus off)',
   B1101: 'Hyundai: voltaje de batería demasiado alto (módulo airbag)',
   B1102: 'Hyundai: voltaje de batería demasiado bajo (módulo airbag)',
+};
+
+// --- Diagnóstico específico Toyota (Corolla 2013 1.8L 2ZR-FE) ----------------
+// Direcciones CAN de módulos Toyota (11 bits, documentadas por la comunidad
+// Techstream/carloop). Solo LECTURA.
+const TOYOTA_MODULES = [
+  { id: 'ENG',  name: 'Motor (ECM)',                 req: 0x7E0, resp: 0x7E8 },
+  { id: 'ABS',  name: 'Frenos ABS / VSC',            req: 0x7B0, resp: 0x7B8 },
+  { id: 'SRS',  name: 'Airbag (SRS)',                req: 0x780, resp: 0x788 },
+  { id: 'EPS',  name: 'Dirección asistida (EPS)',    req: 0x7A1, resp: 0x7A9 },
+  { id: 'CLU',  name: 'Tablero de instrumentos',     req: 0x7C0, resp: 0x7C8 },
+  { id: 'AC',   name: 'Clima (A/C)',                 req: 0x7C4, resp: 0x7CC },
+];
+
+const TOYOTA_DTC_DB = {
+  P1300: 'Toyota: circuito del ignitor — mal funcionamiento (cilindro 1)',
+  P1305: 'Toyota: circuito del ignitor — mal funcionamiento (cilindro 2)',
+  P1310: 'Toyota: circuito del ignitor — mal funcionamiento (cilindro 3)',
+  P1315: 'Toyota: circuito del ignitor — mal funcionamiento (cilindro 4)',
+  P1335: 'Toyota: sin señal del sensor de cigüeñal con el motor girando',
+  P1349: 'Toyota: sistema VVT — mal funcionamiento (Banco 1)',
+  P1520: 'Toyota: interruptor de luz de freno — señal anormal',
+  P1605: 'Toyota: CPU de control de detonación — fallo interno',
+  P1656: 'Toyota: válvula OCV del VVT — circuito abierto/corto (Banco 1)',
+  C0200: 'Toyota: sensor de velocidad rueda delantera derecha — señal anormal',
+  C0205: 'Toyota: sensor de velocidad rueda delantera izquierda — señal anormal',
+  C0210: 'Toyota: sensor de velocidad rueda trasera derecha — señal anormal',
+  C0215: 'Toyota: sensor de velocidad rueda trasera izquierda — señal anormal',
+  C1201: 'Toyota: falla en el control del motor — VSC/TRAC deshabilitados (revisa primero los códigos P del motor)',
+  C1241: 'Toyota: voltaje de alimentación bajo o anormal (módulo ABS/VSC)',
+  C1249: 'Toyota: circuito del interruptor de luz de freno — abierto',
+};
+
+// --- Perfiles de vehículo ----------------------------------------------------
+const VEHICLE_PROFILES = {
+  hyundai_genesis_2012: {
+    label: 'Hyundai Genesis 2012 · 3.8L V6',
+    brand: 'Hyundai/Kia',
+    modules: HYUNDAI_MODULES,
+    dtcDb: HYUNDAI_DTC_DB,
+  },
+  toyota_corolla_2013: {
+    label: 'Toyota Corolla 2013 · 1.8L',
+    brand: 'Toyota',
+    modules: TOYOTA_MODULES,
+    dtcDb: TOYOTA_DTC_DB,
+  },
+  generic: {
+    label: 'Otro vehículo (OBD-II genérico)',
+    brand: 'Genérico',
+    modules: [],
+    dtcDb: {},
+  },
 };
 
 // --- Decodificación básica de VIN --------------------------------------------

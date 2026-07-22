@@ -33,6 +33,21 @@ function setStatus(text, kind = 'info') {
   logTerm('info', text);
 }
 
+// ---------------------------------------------------------------- Perfil de vehículo
+function setVehicleProfile(key) {
+  const p = VEHICLE_PROFILES[key] || VEHICLE_PROFILES.generic;
+  App.profileKey = key;
+  BRAND_DTC_DB = p.dtcDb;
+  BRAND_MODULES = p.modules;
+  localStorage.setItem('obd.profile', key);
+  const sel = $('#veh-profile'); if (sel && sel.value !== key) sel.value = key;
+  const brand = $('#mod-brand'); if (brand) brand.textContent = p.brand === 'Genérico' ? 'tu vehículo (elige marca en Inicio)' : p.brand;
+  const hint = $('#fc-mod-hint');
+  if (hint) hint.textContent = p.modules.length
+    ? `${p.brand}: ${p.modules.map(m => m.name.replace(/\s*\(.*\)/, '')).slice(1, 5).join(', ')}…`
+    : 'Elige Hyundai o Toyota para habilitar el escaneo por módulos';
+}
+
 // ---------------------------------------------------------------- Conexión
 function setConnectedUI(connected) {
   $('#btn-connect').style.display = connected ? 'none' : '';
@@ -43,14 +58,39 @@ function setConnectedUI(connected) {
   pill.textContent = connected ? (App.demo ? '● DEMO' : '● CONECTADO') : '○ SIN CONEXIÓN';
   $('#adapter-info').textContent = connected ? `${App.transport.name} · ${App.elm.protocol || '—'} · ${App.elm.voltage || ''}` : '';
   $$('.needs-conn').forEach(b => b.disabled = !connected);
+  const ha = $('#home-adapter');
+  if (ha) ha.textContent = connected
+    ? `Adaptador: ${App.transport.name} · ${App.elm.protocol || 'protocolo pendiente'}${App.demo ? ' (DEMO)' : ''}`
+    : 'Adaptador: sin conexión';
+  const hb = $('#btn-connect-home'), hd = $('#btn-demo-home');
+  if (hb) hb.textContent = connected ? '✖ Desconectar' : '🔗 Conectar adaptador';
+  if (hd) hd.style.display = connected ? 'none' : '';
+}
+
+// Diagnóstico previo: explica con claridad por qué no se puede conectar,
+// en vez de fallar en silencio.
+async function preflightBluetooth() {
+  if (!window.isSecureContext)
+    return 'El Bluetooth del navegador solo funciona en https o en localhost.\n\nAbre la app con "Iniciar OBD Scan Pro.bat" (PC) o desde la dirección https publicada (teléfono), no como archivo suelto.';
+  if (!navigator.bluetooth)
+    return 'Este navegador no tiene Web Bluetooth.\n\n• En PC: usa Google Chrome o Microsoft Edge.\n• En iPhone: Safari/Chrome no sirven — instala el navegador "Bluefy" (App Store) y abre la app ahí.\n• En Android: usa Chrome normal.';
+  try {
+    if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability()))
+      return 'Este equipo no tiene Bluetooth disponible.\n\nSi es una PC de escritorio quizá no tenga antena Bluetooth (se soluciona con un adaptador USB Bluetooth). Si es laptop, revisa que el Bluetooth esté encendido en Windows.';
+  } catch {}
+  return null;
 }
 
 async function connect(demo) {
   try {
+    if (!demo) {
+      const problem = await preflightBluetooth();
+      if (problem) { setStatus('No se puede conectar todavía.'); alert('⚠ ' + problem); return; }
+    }
     App.demo = demo;
     App.transport = demo ? new DemoTransport() : new BleTransport();
     App.transport.onDisconnect = () => { stopPolling(); setConnectedUI(false); setStatus('Adaptador desconectado.'); };
-    setStatus(demo ? 'Iniciando modo demo…' : 'Selecciona tu adaptador OBD en la ventana de Bluetooth…');
+    setStatus(demo ? 'Iniciando modo demo…' : 'Selecciona tu adaptador OBD en la ventana de Bluetooth (suele llamarse "OBDII", "IOS-Vlink" o "vLinker")…');
     await App.transport.connect();
     App.elm = new Elm327(App.transport, logTerm);
     setStatus('Conectado al adaptador. Inicializando…');
@@ -61,10 +101,15 @@ async function connect(demo) {
     startPolling();
     refreshStatusTab();
   } catch (err) {
-    setStatus('Error: ' + err.message);
     try { App.transport?.disconnect(); } catch {}
     setConnectedUI(false);
-    if (!demo && String(err.message || '').includes('User cancelled')) setStatus('Conexión cancelada.');
+    const msg = String(err && err.message || err);
+    if (/cancel|user gesture|chooser/i.test(msg) || (err && err.name === 'NotFoundError')) {
+      setStatus('Conexión cancelada — no se eligió ningún dispositivo.');
+    } else {
+      setStatus('Error: ' + msg);
+      alert('⚠ No se pudo conectar:\n\n' + msg + (demo ? '' : '\n\nRevisa que el adaptador esté enchufado al carro y con el switch encendido, y que ninguna otra app (YMOBD) esté conectada a él en ese momento.'));
+    }
   }
 }
 
@@ -108,6 +153,7 @@ function activePollPids() {
   let pids = [];
   if (tab === 'panel') pids = GAUGE_DEFS.map(d => d.pid).filter(has);
   else if (tab === 'live') pids = App.chartPids.filter(has);
+  else if (tab === 'home') pids = [0x0C, 0x0D, 0x05, 0x42].filter(has);
   else pids = [0x0C, 0x05].filter(has);
   return pids.length ? pids : [0x0C];
 }
@@ -141,6 +187,7 @@ function startPolling() {
         }
       }
       updateLiveTable();
+      updateHomeStats();
       await new Promise(r => setTimeout(r, 30));
     }
   })();
@@ -154,6 +201,47 @@ function startPolling() {
   })();
 }
 function stopPolling() { App.polling = false; }
+
+// ---------------------------------------------------------------- Inicio (mini dashboard)
+function updateHomeStats() {
+  if ($('.tab-btn.active')?.dataset.tab !== 'home') return;
+  const set = (id, pid, dec = 0, suffix = '') => {
+    const el = $(id); if (!el) return;
+    const v = App.liveValues.get(pid);
+    el.innerHTML = (v == null ? '—' : v.toFixed(dec)) + (suffix ? `<small>${suffix}</small>` : '');
+  };
+  set('#mt-rpm', 0x0C, 0);
+  set('#mt-speed', 0x0D, 0, 'km/h');
+  set('#mt-coolant', 0x05, 0, '°C');
+  set('#mt-volt', 0x42, 1, 'V');
+}
+
+function gotoTab(name) {
+  const btn = $(`.tab-btn[data-tab="${name}"]`);
+  if (btn) btn.click();
+}
+
+// Detección completa con un clic: corre todos los escaneos en secuencia
+async function runFullScan() {
+  if (!App.elm) { alert('Conéctate primero al adaptador (o entra en modo demo).'); return; }
+  setStatus('Detección completa: leyendo códigos…');
+  await readAllDtcs();
+  setStatus('Detección completa: freeze frame…');
+  await readFreeze();
+  setStatus('Detección completa: monitores…');
+  await refreshStatusTab();
+  setStatus('Detección completa: información del vehículo…');
+  await readVehicle();
+  if (BRAND_MODULES.length) {
+    setStatus('Detección completa: escaneando módulos…');
+    await scanModules();
+  }
+  const stored = $$('#dtc-stored .dtc-item').length;
+  const pending = $$('#dtc-pending .dtc-item').length;
+  const modDtcs = $$('#mod-content .dtc-item b').length;
+  setStatus(`Detección completa terminada: ${stored} código(s) de motor, ${pending} pendiente(s), ${modDtcs} en el escaneo de módulos (incluye los del motor). Revisa cada pestaña.`);
+  gotoTab('dtc');
+}
 
 // ---------------------------------------------------------------- Datos en vivo
 function buildChartPidList() {
@@ -282,6 +370,10 @@ async function readFreeze() {
 // ---------------------------------------------------------------- Módulos (Hyundai/Kia)
 async function scanModules() {
   if (!App.elm) return;
+  if (!BRAND_MODULES.length) {
+    $('#mod-content').innerHTML = '<div class="dtc-empty" style="color:var(--warning)">Elige tu vehículo (Hyundai o Toyota) en la pestaña Inicio para habilitar el escaneo por módulos.</div>';
+    return;
+  }
   const btn = $('#btn-scan-mod'); btn.disabled = true;
   App.busy = true;
   const box = $('#mod-content');
@@ -291,7 +383,7 @@ async function scanModules() {
     // deja terminar los comandos de sondeo ya encolados
     await new Promise(r => setTimeout(r, 600));
     let found = 0, totalDtcs = 0;
-    for (const mod of HYUNDAI_MODULES) {
+    for (const mod of BRAND_MODULES) {
       const row = document.createElement('div');
       row.className = 'dtc-item';
       row.innerHTML = `<span class="dtc-code" style="color:var(--ink)">${mod.name}</span><span class="dtc-desc mon-na">consultando…</span>`;
@@ -393,6 +485,24 @@ window.addEventListener('load', () => {
   buildGauges();
   App.chart = new LineChart($('#live-chart'), $('#chart-tooltip'));
   buildChartPidList();
+  // Perfil de vehículo
+  const sel = $('#veh-profile');
+  for (const [key, p] of Object.entries(VEHICLE_PROFILES)) {
+    const opt = document.createElement('option');
+    opt.value = key; opt.textContent = '🚗 ' + p.label;
+    sel.appendChild(opt);
+  }
+  setVehicleProfile(localStorage.getItem('obd.profile') || 'hyundai_genesis_2012');
+  sel.addEventListener('change', () => setVehicleProfile(sel.value));
+  // Tarjetas de inicio
+  $$('.feature-card').forEach(c => c.addEventListener('click', () => {
+    if (c.dataset.goto === 'full') runFullScan();
+    else gotoTab(c.dataset.goto);
+  }));
+  $('#btn-connect-home').addEventListener('click', () => {
+    if (App.transport?.connected) disconnect(); else connect(false);
+  });
+  $('#btn-demo-home').addEventListener('click', () => connect(true));
   $('#btn-connect').addEventListener('click', () => connect(false));
   $('#btn-demo').addEventListener('click', () => connect(true));
   $('#btn-disconnect').addEventListener('click', disconnect);

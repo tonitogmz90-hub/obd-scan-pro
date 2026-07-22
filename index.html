@@ -119,6 +119,39 @@
     padding: 7px 16px; background: var(--surface); border-top: 1px solid var(--border);
     font-size: 12.5px; color: var(--muted);
   }
+
+  /* ===== Inicio estilo YMOBD (tarjetas claras sobre degradado) ===== */
+  #tab-home { max-width: 640px; }
+  .home-bg {
+    background: linear-gradient(165deg, #4e8ef7 0%, #6db3f2 45%, #b8d8f9 100%);
+    border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 14px;
+  }
+  .hcard { background: #fff; border-radius: 16px; padding: 16px; color: #23324d; box-shadow: 0 2px 10px rgba(20,50,120,.10); }
+  .hcard h3 { font-size: 16px; color: #1b2b47; display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  .adapter-card { background: linear-gradient(135deg, #29c5f6, #4e8ef7); color: #fff; position: relative; }
+  .adapter-card .ac-title { font-size: 21px; font-weight: 800; letter-spacing: .3px; }
+  .adapter-card .ac-title small { font-weight: 500; font-size: 12px; opacity: .85; margin-left: 8px; }
+  .adapter-card .ac-line { font-size: 13px; opacity: .95; margin-top: 4px; }
+  .adapter-card select {
+    margin-top: 10px; width: 100%; border: none; border-radius: 10px; padding: 9px 10px;
+    font: inherit; font-size: 13.5px; color: #1b2b47; background: rgba(255,255,255,.92);
+  }
+  .adapter-card .ac-btns { display: flex; gap: 8px; margin-top: 10px; }
+  .adapter-card .ac-btns button { flex: 1; border: none; font-weight: 700; padding: 10px; border-radius: 10px; }
+  .btn-conn-big { background: #fff; color: #2563c4; }
+  .btn-demo-big { background: rgba(255,255,255,.22); color: #fff; border: 1px solid rgba(255,255,255,.55) !important; }
+  .mini-dash { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .mini-tile { background: #f2f7ff; border-radius: 12px; padding: 10px 8px; text-align: center; }
+  .mini-tile .mt-val { font-size: 21px; font-weight: 800; color: #1b2b47; font-variant-numeric: tabular-nums; }
+  .mini-tile .mt-val small { font-size: 11px; font-weight: 600; color: #7d8aa5; margin-left: 2px; }
+  .mini-tile .mt-lbl { font-size: 11px; color: #7d8aa5; margin-top: 2px; }
+  .feature-card { display: flex; align-items: center; gap: 14px; cursor: pointer; transition: transform .08s; }
+  .feature-card:hover { transform: translateY(-1px); }
+  .fc-icon { width: 46px; height: 46px; border-radius: 13px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 23px; color: #fff; }
+  .fc-text { flex: 1; }
+  .fc-text b { display: block; font-size: 15.5px; color: #1b2b47; }
+  .fc-text span { font-size: 12.5px; color: #7d8aa5; }
+  .fc-arrow { color: #b9c4d8; font-size: 18px; }
 </style>
 </head>
 <body>
@@ -133,7 +166,8 @@
   </header>
 
   <nav>
-    <button class="tab-btn active" data-tab="panel">Panel</button>
+    <button class="tab-btn active" data-tab="home">Inicio</button>
+    <button class="tab-btn" data-tab="panel">Panel</button>
     <button class="tab-btn" data-tab="dtc">Códigos de error</button>
     <button class="tab-btn" data-tab="live">Datos en vivo</button>
     <button class="tab-btn" data-tab="freeze">Freeze frame</button>
@@ -144,7 +178,78 @@
   </nav>
 
   <main>
-    <section id="tab-panel" class="tab-panel active">
+    <section id="tab-home" class="tab-panel active">
+      <div class="home-bg">
+        <div class="hcard adapter-card">
+          <div class="ac-title">🔌 OBD Scan Pro<small>diagnóstico profesional</small></div>
+          <div class="ac-line" id="home-adapter">Adaptador: sin conexión</div>
+          <div class="ac-line">👤 Tony</div>
+          <select id="veh-profile"></select>
+          <div class="ac-btns">
+            <button class="btn-conn-big" id="btn-connect-home">🔗 Conectar adaptador</button>
+            <button class="btn-demo-big" id="btn-demo-home">▶ Modo demo</button>
+          </div>
+        </div>
+
+        <div class="hcard">
+          <h3>📊 Dashboard <span style="flex:1"></span><span style="font-size:12px;color:#7d8aa5">en vivo</span></h3>
+          <div class="mini-dash">
+            <div class="mini-tile"><div class="mt-val" id="mt-rpm">—</div><div class="mt-lbl">RPM</div></div>
+            <div class="mini-tile"><div class="mt-val" id="mt-speed">—<small>km/h</small></div><div class="mt-lbl">Velocidad</div></div>
+            <div class="mini-tile"><div class="mt-val" id="mt-coolant">—<small>°C</small></div><div class="mt-lbl">Temp. motor</div></div>
+            <div class="mini-tile"><div class="mt-val" id="mt-volt">—<small>V</small></div><div class="mt-lbl">Batería</div></div>
+          </div>
+        </div>
+
+        <div class="hcard feature-card" data-goto="full">
+          <div class="fc-icon" style="background:#e5484d">🌐</div>
+          <div class="fc-text"><b>Detección completa con un clic</b><span>Códigos, freeze frame, monitores, módulos e información del vehículo — todo en un solo escaneo</span></div>
+          <div class="fc-arrow">›</div>
+        </div>
+        <div class="hcard feature-card" data-goto="dtc">
+          <div class="fc-icon" style="background:#30a46c">🛡</div>
+          <div class="fc-text"><b>Monitoreo de códigos (DTC)</b><span>Leer y borrar códigos de falla con descripción en español</span></div>
+          <div class="fc-arrow">›</div>
+        </div>
+        <div class="hcard feature-card" data-goto="live">
+          <div class="fc-icon" style="background:#8e4ec6">📈</div>
+          <div class="fc-text"><b>Datos en tiempo real</b><span>Gráficas y tabla de todos los sensores del motor</span></div>
+          <div class="fc-arrow">›</div>
+        </div>
+        <div class="hcard feature-card" data-goto="panel">
+          <div class="fc-icon" style="background:#4e8ef7">🎛</div>
+          <div class="fc-text"><b>Panel de instrumentos</b><span>Gauges de RPM, temperatura, voltaje y más</span></div>
+          <div class="fc-arrow">›</div>
+        </div>
+        <div class="hcard feature-card" data-goto="freeze">
+          <div class="fc-icon" style="background:#f0a020">📸</div>
+          <div class="fc-text"><b>Freeze frame</b><span>Condiciones del motor al momento de registrarse la falla</span></div>
+          <div class="fc-arrow">›</div>
+        </div>
+        <div class="hcard feature-card" data-goto="mod">
+          <div class="fc-icon" style="background:#12a594">🧩</div>
+          <div class="fc-text"><b>Escaneo de módulos</b><span id="fc-mod-hint">ABS, airbag, transmisión, dirección…</span></div>
+          <div class="fc-arrow">›</div>
+        </div>
+        <div class="hcard feature-card" data-goto="mon">
+          <div class="fc-icon" style="background:#0091ff">✅</div>
+          <div class="fc-text"><b>Estado de monitores</b><span>Autopruebas de emisiones (verificación vehicular)</span></div>
+          <div class="fc-arrow">›</div>
+        </div>
+        <div class="hcard feature-card" data-goto="veh">
+          <div class="fc-icon" style="background:#e5484d">🚗</div>
+          <div class="fc-text"><b>Información del vehículo</b><span>VIN, calibración ECU, protocolo, batería</span></div>
+          <div class="fc-arrow">›</div>
+        </div>
+        <div class="hcard feature-card" data-goto="term">
+          <div class="fc-icon" style="background:#3a4762">⌨</div>
+          <div class="fc-text"><b>Terminal avanzada</b><span>Comandos AT/OBD directos al adaptador</span></div>
+          <div class="fc-arrow">›</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-panel" class="tab-panel">
       <div id="gauge-grid"></div>
     </section>
 
@@ -192,10 +297,10 @@
 
     <section id="tab-mod" class="tab-panel">
       <div class="toolbar"><button id="btn-scan-mod" class="primary needs-conn" disabled>🧩 Escanear módulos</button></div>
-      <p class="hint">Escaneo de módulos estilo Hyundai GDS (Genesis y demás Hyundai/Kia por CAN):
-      consulta cada computadora del carro — ABS/ESP, airbag, transmisión, dirección, tablero, clima, TPMS —
-      y lee sus códigos de falla. <b>Solo lectura:</b> no envía comandos que modifiquen nada.
-      En marcas que no sean Hyundai/Kia los módulos pueden no responder (usan otras direcciones).</p>
+      <p class="hint">Escaneo estilo equipo de concesionario para <b id="mod-brand">—</b>
+      (elige tu vehículo en Inicio): consulta cada computadora del carro — ABS, airbag, transmisión,
+      dirección, tablero, clima… — y lee sus códigos de falla. <b>Solo lectura:</b> no envía comandos
+      que modifiquen nada. En otras marcas los módulos pueden no responder (usan otras direcciones).</p>
       <div id="mod-content"></div>
     </section>
 

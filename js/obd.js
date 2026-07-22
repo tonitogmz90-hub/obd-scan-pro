@@ -138,6 +138,12 @@ class DemoTransport {
         '7D2': { uds: null, kwp: '5800' },           // SRS: KWP2000, sin códigos
         '7D4': { uds: '5902AF' },                    // MDPS: sin códigos
         '7C6': { uds: '5902AF' },                    // Tablero: sin códigos
+        // Módulos Toyota simulados
+        '7B0': { uds: '5902AF5201002C' },            // ABS/VSC: C1201 activo
+        '780': { uds: null, kwp: '5800' },           // SRS Toyota: KWP, sin códigos
+        '7A1': { uds: '5902AF' },                    // EPS: sin códigos
+        '7C0': { uds: '5902AF' },                    // Tablero Toyota: sin códigos
+        '7C4': { uds: '5902AF' },                    // A/C Toyota: sin códigos
       }[this.header];
       if (!mod) return reply('NO DATA');             // A/C y TPMS: no responden
       if (cmd === '1902AF') return reply(mod.uds ? mod.uds : '7F1911');
