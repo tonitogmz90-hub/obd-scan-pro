@@ -1,10 +1,10 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0d0d0d">
-<title>OBD Scan Pro — Escáner de diagnóstico</title>
+<title>OBD Scan Pro â€” EscÃ¡ner de diagnÃ³stico</title>
 <style>
   :root {
     color-scheme: dark;
@@ -154,23 +154,23 @@
 </head>
 <body>
   <header>
-    <span class="brand">OBD Scan Pro<small>diagnóstico profesional</small></span>
-    <span id="conn-pill" class="pill pill-off">○ SIN CONEXIÓN</span>
+    <span class="brand">OBD Scan Pro<small>diagnÃ³stico profesional</small></span>
+    <span id="conn-pill" class="pill pill-off">â—‹ SIN CONEXIÃ“N</span>
     <span id="adapter-info"></span>
     <span class="spacer"></span>
-    <button id="btn-connect" class="primary">🔗 Conectar adaptador</button>
+    <button id="btn-connect" class="primary">ðŸ”— Conectar adaptador</button>
     <button id="btn-disconnect" class="danger" style="display:none">Desconectar</button>
   </header>
 
   <nav>
     <button class="tab-btn active" data-tab="home">Inicio</button>
     <button class="tab-btn" data-tab="panel">Panel</button>
-    <button class="tab-btn" data-tab="dtc">Códigos de error</button>
+    <button class="tab-btn" data-tab="dtc">CÃ³digos de error</button>
     <button class="tab-btn" data-tab="live">Datos en vivo</button>
     <button class="tab-btn" data-tab="freeze">Freeze frame</button>
-    <button class="tab-btn" data-tab="mod">Módulos</button>
+    <button class="tab-btn" data-tab="mod">MÃ³dulos</button>
     <button class="tab-btn" data-tab="mon">Monitores</button>
-    <button class="tab-btn" data-tab="veh">Vehículo</button>
+    <button class="tab-btn" data-tab="veh">VehÃ­culo</button>
     <button class="tab-btn" data-tab="term">Terminal</button>
   </nav>
 
@@ -178,69 +178,69 @@
     <section id="tab-home" class="tab-panel active">
       <div class="home-bg">
         <div class="hcard adapter-card">
-          <div class="ac-title">🔌 OBD Scan Pro<small>diagnóstico profesional</small></div>
-          <div class="ac-line" id="home-adapter">Adaptador: sin conexión</div>
-          <div class="ac-line">👤 Tony</div>
+          <div class="ac-title">ðŸ”Œ OBD Scan Pro<small>diagnÃ³stico profesional</small></div>
+          <div class="ac-line" id="home-adapter">Adaptador: sin conexiÃ³n</div>
+          <div class="ac-line">ðŸ‘¤ Tony</div>
           <select id="veh-profile"></select>
           <div class="ac-btns">
-            <button class="btn-conn-big" id="btn-connect-home">🔗 Conectar adaptador</button>
+            <button class="btn-conn-big" id="btn-connect-home">ðŸ”— Conectar adaptador</button>
           </div>
         </div>
 
         <div class="hcard">
-          <h3>📊 Dashboard <span style="flex:1"></span><span style="font-size:12px;color:#7d8aa5">en vivo</span></h3>
+          <h3>ðŸ“Š Dashboard <span style="flex:1"></span><span style="font-size:12px;color:#7d8aa5">en vivo</span></h3>
           <div class="mini-dash">
-            <div class="mini-tile"><div class="mt-val" id="mt-rpm">—</div><div class="mt-lbl">RPM</div></div>
-            <div class="mini-tile"><div class="mt-val" id="mt-speed">—<small>km/h</small></div><div class="mt-lbl">Velocidad</div></div>
-            <div class="mini-tile"><div class="mt-val" id="mt-coolant">—<small>°C</small></div><div class="mt-lbl">Temp. motor</div></div>
-            <div class="mini-tile"><div class="mt-val" id="mt-volt">—<small>V</small></div><div class="mt-lbl">Batería</div></div>
+            <div class="mini-tile"><div class="mt-val" id="mt-rpm">â€”</div><div class="mt-lbl">RPM</div></div>
+            <div class="mini-tile"><div class="mt-val" id="mt-speed">â€”<small>km/h</small></div><div class="mt-lbl">Velocidad</div></div>
+            <div class="mini-tile"><div class="mt-val" id="mt-coolant">â€”<small>Â°C</small></div><div class="mt-lbl">Temp. motor</div></div>
+            <div class="mini-tile"><div class="mt-val" id="mt-volt">â€”<small>V</small></div><div class="mt-lbl">BaterÃ­a</div></div>
           </div>
         </div>
 
         <div class="hcard feature-card" data-goto="full">
-          <div class="fc-icon" style="background:#e5484d">🌐</div>
-          <div class="fc-text"><b>Detección completa con un clic</b><span>Códigos, freeze frame, monitores, módulos e información del vehículo — todo en un solo escaneo</span></div>
-          <div class="fc-arrow">›</div>
+          <div class="fc-icon" style="background:#e5484d">ðŸŒ</div>
+          <div class="fc-text"><b>DetecciÃ³n completa con un clic</b><span>CÃ³digos, freeze frame, monitores, mÃ³dulos e informaciÃ³n del vehÃ­culo â€” todo en un solo escaneo</span></div>
+          <div class="fc-arrow">â€º</div>
         </div>
         <div class="hcard feature-card" data-goto="dtc">
-          <div class="fc-icon" style="background:#30a46c">🛡</div>
-          <div class="fc-text"><b>Monitoreo de códigos (DTC)</b><span>Leer y borrar códigos de falla con descripción en español</span></div>
-          <div class="fc-arrow">›</div>
+          <div class="fc-icon" style="background:#30a46c">ðŸ›¡</div>
+          <div class="fc-text"><b>Monitoreo de cÃ³digos (DTC)</b><span>Leer y borrar cÃ³digos de falla con descripciÃ³n en espaÃ±ol</span></div>
+          <div class="fc-arrow">â€º</div>
         </div>
         <div class="hcard feature-card" data-goto="live">
-          <div class="fc-icon" style="background:#8e4ec6">📈</div>
-          <div class="fc-text"><b>Datos en tiempo real</b><span>Gráficas y tabla de todos los sensores del motor</span></div>
-          <div class="fc-arrow">›</div>
+          <div class="fc-icon" style="background:#8e4ec6">ðŸ“ˆ</div>
+          <div class="fc-text"><b>Datos en tiempo real</b><span>GrÃ¡ficas y tabla de todos los sensores del motor</span></div>
+          <div class="fc-arrow">â€º</div>
         </div>
         <div class="hcard feature-card" data-goto="panel">
-          <div class="fc-icon" style="background:#4e8ef7">🎛</div>
-          <div class="fc-text"><b>Panel de instrumentos</b><span>Gauges de RPM, temperatura, voltaje y más</span></div>
-          <div class="fc-arrow">›</div>
+          <div class="fc-icon" style="background:#4e8ef7">ðŸŽ›</div>
+          <div class="fc-text"><b>Panel de instrumentos</b><span>Gauges de RPM, temperatura, voltaje y mÃ¡s</span></div>
+          <div class="fc-arrow">â€º</div>
         </div>
         <div class="hcard feature-card" data-goto="freeze">
-          <div class="fc-icon" style="background:#f0a020">📸</div>
+          <div class="fc-icon" style="background:#f0a020">ðŸ“¸</div>
           <div class="fc-text"><b>Freeze frame</b><span>Condiciones del motor al momento de registrarse la falla</span></div>
-          <div class="fc-arrow">›</div>
+          <div class="fc-arrow">â€º</div>
         </div>
         <div class="hcard feature-card" data-goto="mod">
-          <div class="fc-icon" style="background:#12a594">🧩</div>
-          <div class="fc-text"><b>Escaneo de módulos</b><span id="fc-mod-hint">ABS, airbag, transmisión, dirección…</span></div>
-          <div class="fc-arrow">›</div>
+          <div class="fc-icon" style="background:#12a594">ðŸ§©</div>
+          <div class="fc-text"><b>Escaneo de mÃ³dulos</b><span id="fc-mod-hint">ABS, airbag, transmisiÃ³n, direcciÃ³nâ€¦</span></div>
+          <div class="fc-arrow">â€º</div>
         </div>
         <div class="hcard feature-card" data-goto="mon">
-          <div class="fc-icon" style="background:#0091ff">✅</div>
-          <div class="fc-text"><b>Estado de monitores</b><span>Autopruebas de emisiones (verificación vehicular)</span></div>
-          <div class="fc-arrow">›</div>
+          <div class="fc-icon" style="background:#0091ff">âœ…</div>
+          <div class="fc-text"><b>Estado de monitores</b><span>Autopruebas de emisiones (verificaciÃ³n vehicular)</span></div>
+          <div class="fc-arrow">â€º</div>
         </div>
         <div class="hcard feature-card" data-goto="veh">
-          <div class="fc-icon" style="background:#e5484d">🚗</div>
-          <div class="fc-text"><b>Información del vehículo</b><span>VIN, calibración ECU, protocolo, batería</span></div>
-          <div class="fc-arrow">›</div>
+          <div class="fc-icon" style="background:#e5484d">ðŸš—</div>
+          <div class="fc-text"><b>InformaciÃ³n del vehÃ­culo</b><span>VIN, calibraciÃ³n ECU, protocolo, baterÃ­a</span></div>
+          <div class="fc-arrow">â€º</div>
         </div>
         <div class="hcard feature-card" data-goto="term">
-          <div class="fc-icon" style="background:#3a4762">⌨</div>
+          <div class="fc-icon" style="background:#3a4762">âŒ¨</div>
           <div class="fc-text"><b>Terminal avanzada</b><span>Comandos AT/OBD directos al adaptador</span></div>
-          <div class="fc-arrow">›</div>
+          <div class="fc-arrow">â€º</div>
         </div>
       </div>
     </section>
@@ -251,23 +251,23 @@
 
     <section id="tab-dtc" class="tab-panel">
       <div class="toolbar">
-        <button id="btn-read-dtc" class="primary needs-conn" disabled>🔍 Leer códigos</button>
-        <button id="btn-clear-dtc" class="danger needs-conn" disabled>🗑 Borrar códigos</button>
+        <button id="btn-read-dtc" class="primary needs-conn" disabled>ðŸ” Leer cÃ³digos</button>
+        <button id="btn-clear-dtc" class="danger needs-conn" disabled>ðŸ—‘ Borrar cÃ³digos</button>
       </div>
       <div id="mil-status"></div>
-      <h2>Códigos almacenados (falla confirmada)</h2>
-      <div id="dtc-stored"><div class="hint">Pulsa «Leer códigos».</div></div>
-      <h2>Códigos pendientes (falla intermitente, aún sin confirmar)</h2>
+      <h2>CÃ³digos almacenados (falla confirmada)</h2>
+      <div id="dtc-stored"><div class="hint">Pulsa Â«Leer cÃ³digosÂ».</div></div>
+      <h2>CÃ³digos pendientes (falla intermitente, aÃºn sin confirmar)</h2>
       <div id="dtc-pending"></div>
-      <h2>Códigos permanentes (solo se borran solos tras verificar la reparación)</h2>
+      <h2>CÃ³digos permanentes (solo se borran solos tras verificar la reparaciÃ³n)</h2>
       <div id="dtc-permanent"></div>
     </section>
 
     <section id="tab-live" class="tab-panel">
       <div class="live-layout">
         <div>
-          <h2>Señales (máx. 8)</h2>
-          <div id="pid-select"><div class="hint">Conéctate para ver los sensores de tu carro.</div></div>
+          <h2>SeÃ±ales (mÃ¡x. 8)</h2>
+          <div id="pid-select"><div class="hint">ConÃ©ctate para ver los sensores de tu carro.</div></div>
         </div>
         <div>
           <div class="chart-wrap">
@@ -275,7 +275,7 @@
             <canvas id="live-chart"></canvas>
             <div id="chart-tooltip"></div>
           </div>
-          <p class="hint">Cada señal se dibuja normalizada a su propio rango (0–100 %); el valor real aparece a la derecha de cada línea y en el tooltip al pasar el mouse.</p>
+          <p class="hint">Cada seÃ±al se dibuja normalizada a su propio rango (0â€“100 %); el valor real aparece a la derecha de cada lÃ­nea y en el tooltip al pasar el mouse.</p>
           <h2>Todos los sensores</h2>
           <table id="live-table" class="data-table">
             <thead><tr><th>PID</th><th>Sensor</th><th style="text-align:right">Valor</th><th>Unidad</th></tr></thead>
@@ -286,48 +286,49 @@
     </section>
 
     <section id="tab-freeze" class="tab-panel">
-      <div class="toolbar"><button id="btn-read-ff" class="primary needs-conn" disabled>📸 Leer freeze frame</button></div>
-      <p class="hint">El freeze frame es la "foto" de todos los sensores en el instante exacto en que el carro registró una falla.</p>
+      <div class="toolbar"><button id="btn-read-ff" class="primary needs-conn" disabled>ðŸ“¸ Leer freeze frame</button></div>
+      <p class="hint">El freeze frame es la "foto" de todos los sensores en el instante exacto en que el carro registrÃ³ una falla.</p>
       <div id="ff-content"></div>
     </section>
 
     <section id="tab-mod" class="tab-panel">
-      <div class="toolbar"><button id="btn-scan-mod" class="primary needs-conn" disabled>🧩 Escanear módulos</button></div>
-      <p class="hint">Escaneo estilo equipo de concesionario para <b id="mod-brand">—</b>
-      (elige tu vehículo en Inicio): consulta cada computadora del carro — ABS, airbag, transmisión,
-      dirección, tablero, clima… — y lee sus códigos de falla. <b>Solo lectura:</b> no envía comandos
-      que modifiquen nada. En otras marcas los módulos pueden no responder (usan otras direcciones).</p>
+      <div class="toolbar"><button id="btn-scan-mod" class="primary needs-conn" disabled>ðŸ§© Escanear mÃ³dulos</button></div>
+      <p class="hint">Escaneo estilo equipo de concesionario para <b id="mod-brand">â€”</b>
+      (elige tu vehÃ­culo en Inicio): consulta cada computadora del carro â€” ABS, airbag, transmisiÃ³n,
+      direcciÃ³n, tablero, climaâ€¦ â€” y lee sus cÃ³digos de falla. <b>Solo lectura:</b> no envÃ­a comandos
+      que modifiquen nada. En otras marcas los mÃ³dulos pueden no responder (usan otras direcciones).</p>
       <div id="mod-content"></div>
     </section>
 
     <section id="tab-mon" class="tab-panel">
-      <div class="toolbar"><button id="btn-refresh-mon" class="primary needs-conn" disabled>↻ Actualizar monitores</button></div>
-      <div id="mon-content"><p class="hint">Los monitores son las autopruebas de emisiones del vehículo (catalizador, EVAP, sensores O2…).</p></div>
+      <div class="toolbar"><button id="btn-refresh-mon" class="primary needs-conn" disabled>â†» Actualizar monitores</button></div>
+      <div id="mon-content"><p class="hint">Los monitores son las autopruebas de emisiones del vehÃ­culo (catalizador, EVAP, sensores O2â€¦).</p></div>
     </section>
 
     <section id="tab-veh" class="tab-panel">
-      <div class="toolbar"><button id="btn-read-veh" class="primary needs-conn" disabled>🚗 Leer información</button></div>
-      <div id="veh-content"><p class="hint">VIN, calibración de la ECU, protocolo y voltaje de batería.</p></div>
+      <div class="toolbar"><button id="btn-read-veh" class="primary needs-conn" disabled>ðŸš— Leer informaciÃ³n</button></div>
+      <div id="veh-content"><p class="hint">VIN, calibraciÃ³n de la ECU, protocolo y voltaje de baterÃ­a.</p></div>
     </section>
 
     <section id="tab-term" class="tab-panel">
-      <p class="hint">Terminal directa al adaptador ELM327 — para usuarios avanzados. Ejemplos: <span class="mono">ATRV</span> (voltaje), <span class="mono">010C</span> (RPM), <span class="mono">ATDP</span> (protocolo).</p>
+      <p class="hint">Terminal directa al adaptador ELM327 â€” para usuarios avanzados. Ejemplos: <span class="mono">ATRV</span> (voltaje), <span class="mono">010C</span> (RPM), <span class="mono">ATDP</span> (protocolo).</p>
       <div id="term-log"></div>
       <div class="term-row">
-        <input id="term-input" class="needs-conn" placeholder="Comando AT u OBD…" disabled>
+        <input id="term-input" class="needs-conn" placeholder="Comando AT u OBDâ€¦" disabled>
         <button id="term-send" class="primary needs-conn" disabled>Enviar</button>
       </div>
     </section>
   </main>
 
   <footer style="display:flex;justify-content:space-between;gap:10px">
-    <span id="status-text">Cargando…</span>
+    <span id="status-text">Cargandoâ€¦</span>
     <span style="white-space:nowrap">v1.3.0</span>
   </footer>
 
-  <script src="js/data.js?v=130"></script>
-  <script src="js/obd.js?v=130"></script>
-  <script src="js/ui.js?v=130"></script>
-  <script src="js/app.js?v=130"></script>
+  <script src="js/data.js?v=131"></script>
+  <script src="js/obd.js?v=131"></script>
+  <script src="js/ui.js?v=131"></script>
+  <script src="js/app.js?v=131"></script>
 </body>
 </html>
+

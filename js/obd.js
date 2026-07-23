@@ -3,15 +3,23 @@
 // ============================================================
 'use strict';
 
+// Convierte un UUID corto (número de 16 bits) a su forma canónica de 128 bits
+// en texto. Bluefy (iPhone) rechaza los alias numéricos con errores nativos
+// crípticos («2»); las cadenas completas las aceptan todos los navegadores.
+function uuid128(u) {
+  if (typeof u === 'number')
+    return '0000' + u.toString(16).padStart(4, '0') + '-0000-1000-8000-00805f9b34fb';
+  return String(u).toLowerCase();
+}
+
 // UUIDs conocidos de adaptadores OBD BLE (Vgate iCar Pro, Kingbolen,
-// OBDLink CX, clones ELM327 BLE, etc.)
+// OBDLink CX, clones ELM327 BLE, etc.) — ya normalizados a 128 bits.
 const BLE_PROFILES = [
   { service: 0xFFF0, notify: 0xFFF1, write: 0xFFF2 },
   { service: 0xFFE0, notify: 0xFFE1, write: 0xFFE1 },
   { service: 0x18F0, notify: 0x2AF0, write: 0x2AF1 },
   { service: '6e400001-b5a3-f393-e0a9-e50e24dcca9e', notify: '6e400003-b5a3-f393-e0a9-e50e24dcca9e', write: '6e400002-b5a3-f393-e0a9-e50e24dcca9e' },
-  { service: '0000fff0-0000-1000-8000-00805f9b34fb', notify: '0000fff1-0000-1000-8000-00805f9b34fb', write: '0000fff2-0000-1000-8000-00805f9b34fb' },
-];
+].map(p => ({ service: uuid128(p.service), notify: uuid128(p.notify), write: uuid128(p.write) }));
 
 // ---------------------------------------------------------------- BLE
 class BleTransport {
@@ -21,20 +29,37 @@ class BleTransport {
     if (!navigator.bluetooth) throw new Error('Este navegador no soporta Web Bluetooth. Usa Google Chrome o Edge (en https o localhost).');
     const optionalServices = [...new Set(BLE_PROFILES.map(p => p.service))];
     const isCancel = (e) => e && (e.name === 'NotFoundError' || /cancel/i.test(String(e.message || '')));
-    try {
-      this.device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices });
-    } catch (err) {
-      if (isCancel(err)) throw err;
-      // Algunos navegadores (Bluefy en iPhone) fallan con el escaneo genérico
-      // pero funcionan filtrando por nombre/servicio del adaptador.
-      const filters = [
-        { namePrefix: 'OBD' }, { namePrefix: 'obd' }, { namePrefix: 'Vlink' },
-        { namePrefix: 'vLinker' }, { namePrefix: 'V-LINK' }, { namePrefix: 'IOS-V' },
-        { namePrefix: 'iCar' }, { namePrefix: 'ELM' }, { namePrefix: 'Android-V' },
-        ...BLE_PROFILES.map(p => ({ services: [p.service] })),
-      ];
-      this.device = await navigator.bluetooth.requestDevice({ filters, optionalServices });
+
+    const filters = [
+      { namePrefix: 'OBD' }, { namePrefix: 'obd' }, { namePrefix: 'Vlink' },
+      { namePrefix: 'vLinker' }, { namePrefix: 'V-LINK' }, { namePrefix: 'IOS-V' },
+      { namePrefix: 'iCar' }, { namePrefix: 'ELM' }, { namePrefix: 'Android-V' },
+      ...optionalServices.map(s => ({ services: [s] })),
+    ];
+
+    // Escalera de intentos: cada navegador/versión de Bluefy acepta una
+    // combinación distinta. Si el usuario cancela, se respeta y se corta.
+    const attempts = [
+      () => navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices }),
+      () => navigator.bluetooth.requestDevice({ filters, optionalServices }),
+      // Última bala (Bluefy): sin optionalServices — su implementación no
+      // exige la lista para acceder a los servicios después.
+      () => navigator.bluetooth.requestDevice({ acceptAllDevices: true }),
+    ];
+
+    let lastErr = null;
+    this.device = null;
+    for (const attempt of attempts) {
+      try {
+        this.device = await attempt();
+        break;
+      } catch (err) {
+        if (isCancel(err)) throw err;
+        lastErr = err;
+        await new Promise(r => setTimeout(r, 300));
+      }
     }
+    if (!this.device) throw lastErr || new Error('No se pudo iniciar la búsqueda Bluetooth.');
     this.name = this.device.name || '(sin nombre)';
     this.device.addEventListener('gattserverdisconnected', () => { if (this.onDisconnect) this.onDisconnect(); });
     const server = await this.device.gatt.connect();

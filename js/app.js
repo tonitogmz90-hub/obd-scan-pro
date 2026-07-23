@@ -72,10 +72,15 @@ async function preflightBluetooth() {
     return 'El Bluetooth del navegador solo funciona en https o en localhost.\n\nAbre la app con "Iniciar OBD Scan Pro.bat" (PC) o desde la dirección https publicada (teléfono), no como archivo suelto.';
   if (!navigator.bluetooth)
     return 'Este navegador no tiene Web Bluetooth.\n\n• En PC: usa Google Chrome o Microsoft Edge.\n• En iPhone: Safari/Chrome no sirven — instala el navegador "Bluefy" (App Store) y abre la app ahí.\n• En Android: usa Chrome normal.';
-  try {
-    if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability()))
-      return 'Este equipo no tiene Bluetooth disponible.\n\nSi es una PC de escritorio quizá no tenga antena Bluetooth (se soluciona con un adaptador USB Bluetooth). Si es laptop, revisa que el Bluetooth esté encendido en Windows.';
-  } catch {}
+  // En iPhone/iPad (Bluefy) getAvailability a veces devuelve false aunque el
+  // Bluetooth esté encendido: ahí NO se bloquea, se deja intentar igualmente.
+  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  if (!isIos) {
+    try {
+      if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability()))
+        return 'Este equipo no tiene Bluetooth disponible.\n\nSi es una PC de escritorio quizá no tenga antena Bluetooth (se soluciona con un adaptador USB Bluetooth). Si es laptop, revisa que el Bluetooth esté encendido en Windows.';
+    } catch {}
+  }
   return null;
 }
 
@@ -111,7 +116,7 @@ async function connect() {
     }
     if (/^\d+$/.test(msg.trim()) || /unknown|internal/i.test(msg)) {
       // Errores crípticos tipo "2" (típicos de Bluefy en iPhone)
-      alert('⚠ No se pudo iniciar la búsqueda Bluetooth (código ' + msg.trim() + ').\n\nRevisa en este orden:\n\n1. Ajustes de iOS → Bluefy → permiso "Bluetooth" activado.\n2. Bluetooth del teléfono encendido (en Ajustes, no solo el Control Center).\n3. El adaptador enchufado al carro y el switch en ON.\n4. Cierra YMOBD por completo (desliza para cerrarla) — el adaptador solo acepta UNA conexión a la vez.\n5. Vuelve a intentar; la app ahora probará también un escaneo con filtros.');
+      alert('⚠ No se pudo iniciar la búsqueda Bluetooth (código ' + msg.trim() + ').\n\nLa app ya probó 3 modos de escaneo. Haz esto en orden:\n\n1. CIERRA Bluefy por completo (desliza hacia arriba para matarla) y vuelve a abrirla. Este error suele quedarse "pegado" hasta reiniciar la app.\n2. Ajustes de iOS → Apps → Bluefy → permiso "Bluetooth" activado.\n3. Ajustes de iOS → Bluetooth: apágalo 5 segundos y enciéndelo.\n4. Cierra YMOBD por completo — el adaptador solo acepta UNA conexión a la vez.\n5. Adaptador enchufado al carro, switch en ON, y a menos de 2 metros del teléfono.\n\nSi tras reiniciar Bluefy sigue igual, reinicia el teléfono: el Bluetooth de iOS a veces queda bloqueado.');
       return;
     }
     alert('⚠ No se pudo conectar:\n\n' + msg + '\n\nRevisa que el adaptador esté enchufado al carro y con el switch encendido, y que ninguna otra app (YMOBD) esté conectada a él en ese momento.');
