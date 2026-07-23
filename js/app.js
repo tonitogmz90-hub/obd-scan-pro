@@ -99,12 +99,22 @@ async function connect() {
     try { App.transport?.disconnect(); } catch {}
     setConnectedUI(false);
     const msg = String(err && err.message || err);
+    logTerm('info', `Error de conexión [${err && err.name || '?'}]: ${msg}`);
     if (/cancel|user gesture|chooser/i.test(msg) || (err && err.name === 'NotFoundError')) {
       setStatus('Conexión cancelada — no se eligió ningún dispositivo.');
-    } else {
-      setStatus('Error: ' + msg);
-      alert('⚠ No se pudo conectar:\n\n' + msg + '\n\nRevisa que el adaptador esté enchufado al carro y con el switch encendido, y que ninguna otra app (YMOBD) esté conectada a él en ese momento.');
+      return;
     }
+    setStatus('Error: ' + msg);
+    if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError') || /permission|permiso/i.test(msg)) {
+      alert('⚠ El navegador no tiene permiso para usar Bluetooth.\n\nEn iPhone: abre Ajustes de iOS → Bluefy → activa "Bluetooth".\nEn Android/PC: acepta el permiso de Bluetooth cuando Chrome lo pida.');
+      return;
+    }
+    if (/^\d+$/.test(msg.trim()) || /unknown|internal/i.test(msg)) {
+      // Errores crípticos tipo "2" (típicos de Bluefy en iPhone)
+      alert('⚠ No se pudo iniciar la búsqueda Bluetooth (código ' + msg.trim() + ').\n\nRevisa en este orden:\n\n1. Ajustes de iOS → Bluefy → permiso "Bluetooth" activado.\n2. Bluetooth del teléfono encendido (en Ajustes, no solo el Control Center).\n3. El adaptador enchufado al carro y el switch en ON.\n4. Cierra YMOBD por completo (desliza para cerrarla) — el adaptador solo acepta UNA conexión a la vez.\n5. Vuelve a intentar; la app ahora probará también un escaneo con filtros.');
+      return;
+    }
+    alert('⚠ No se pudo conectar:\n\n' + msg + '\n\nRevisa que el adaptador esté enchufado al carro y con el switch encendido, y que ninguna otra app (YMOBD) esté conectada a él en ese momento.');
   }
 }
 

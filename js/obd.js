@@ -20,7 +20,21 @@ class BleTransport {
   async connect() {
     if (!navigator.bluetooth) throw new Error('Este navegador no soporta Web Bluetooth. Usa Google Chrome o Edge (en https o localhost).');
     const optionalServices = [...new Set(BLE_PROFILES.map(p => p.service))];
-    this.device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices });
+    const isCancel = (e) => e && (e.name === 'NotFoundError' || /cancel/i.test(String(e.message || '')));
+    try {
+      this.device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices });
+    } catch (err) {
+      if (isCancel(err)) throw err;
+      // Algunos navegadores (Bluefy en iPhone) fallan con el escaneo genérico
+      // pero funcionan filtrando por nombre/servicio del adaptador.
+      const filters = [
+        { namePrefix: 'OBD' }, { namePrefix: 'obd' }, { namePrefix: 'Vlink' },
+        { namePrefix: 'vLinker' }, { namePrefix: 'V-LINK' }, { namePrefix: 'IOS-V' },
+        { namePrefix: 'iCar' }, { namePrefix: 'ELM' }, { namePrefix: 'Android-V' },
+        ...BLE_PROFILES.map(p => ({ services: [p.service] })),
+      ];
+      this.device = await navigator.bluetooth.requestDevice({ filters, optionalServices });
+    }
     this.name = this.device.name || '(sin nombre)';
     this.device.addEventListener('gattserverdisconnected', () => { if (this.onDisconnect) this.onDisconnect(); });
     const server = await this.device.gatt.connect();
